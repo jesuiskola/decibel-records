@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Decibel Records</title>
+<style>
+:root {
+  --bg: #0b0b16;--bg2:#12121f;--bg3:#1a1a2e;
+  --accent:#6ee7ff;--accent2:#a78bfa;
+  --green:#6ee7a0;--orange:#e7b06e;--red:#e77e7e;
+  --text:#e2e8f0;--text2:#94a3b8;
+  --card:#16162a;--card2:#1e1e38;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text)}
+body{display:flex;flex-direction:column;min-height:100vh}
+
+/* ===== HEADER ===== */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px 12px;position:sticky;top:0;z-index:10;background:var(--bg);
+}
+header h1{
+  font-size:20px;font-weight:700;letter-spacing:.5px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.info-btn{
+  width:28px;height:28px;border-radius:50%;
+  background:var(--bg3);border:1px solid rgba(110,231,255,.2);
+  color:var(--accent);font-size:16px;font-weight:700;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .2s;
+}
+.info-btn:active{background:var(--accent);color:var(--bg)}
+
+/* ===== TAB BAR ===== */
+.tab-bar{
+  display:flex;background:var(--bg2);border-bottom:1px solid rgba(255,255,255,.05);padding:0 16px;
+}
+.tab-btn{
+  flex:1;padding:12px 8px;background:none;border:none;border-bottom:2px solid transparent;
+  color:var(--text2);font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-btn:active{transform:scale(.96)}
+
+/* ===== PAGES ===== */
+.page{display:none;flex:1;overflow-y:auto;padding:16px 16px 32px}
+.page.active{display:block}
+
+/* ===== PERMISSION ===== */
+.perm-card{
+  background:var(--card);border:1px solid rgba(110,231,255,.15);
+  border-radius:20px;padding:40px 24px;text-align:center;margin-top:40px;
+}
+.perm-icon{font-size:56px;margin-bottom:20px}
+.perm-card h3{font-size:18px;margin-bottom:10px}
+.perm-card p{font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:28px}
+.perm-card small{font-size:12px;color:var(--text2);display:block;margin-top:12px}
+
+/* ===== GAUGE ===== */
+.gauge-card{
+  background:var(--card);border:1px solid rgba(110,231,255,.1);
+  border-radius:24px;padding:28px 20px 16px;text-align:center;margin-bottom:16px;
+}
+.gauge-ring{
+  position:relative;width:220px;height:220px;margin:0 auto 12px;
+}
+.gauge-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gauge-bg{fill:none;stroke:var(--bg3);stroke-width:14}
+.gauge-glow{fill:none;stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset .25s ease,stroke .4s ease;filter:drop-shadow(0 0 8px rgba(110,231,255,.5))}
+.gauge-center{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+}
+.gauge-db{
+  font-size:52px;font-weight:800;letter-spacing:-2px;line-height:1;
+  transition:color .4s ease;
+}
+.gauge-unit{font-size:13px;color:var(--text2);margin-top:4px;letter-spacing:1px}
+.gauge-window{font-size:11px;color:var(--text2);margin-top:6px;opacity:.7}
+
+/* ===== STATS ===== */
+.stats-row{
+  display:flex;gap:10px;margin-bottom:14px;
+}
+.stat-tile{
+  flex:1;background:var(--card);border:1px solid rgba(255,255,255,.06);
+  border-radius:16px;padding:14px 8px;text-align:center;
+}
+.stat-label{font-size:10px;color:var(--text2);margin-bottom:5px;letter-spacing:.5px;text-transform:uppercase}
+.stat-value{font-size:24px;font-weight:700;line-height:1}
+.stat-unit{font-size:10px;color:var(--text2);margin-top:1px}
+
+/* ===== BUTTONS ===== */
+.btn{
+  width:100%;padding:16px;border:none;border-radius:14px;
+  font-size:15px;font-weight:600;cursor:pointer;transition:all .15s;letter-spacing:.3px;
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{
+  background:linear-gradient(135deg,var(--accent),#60c8f5);color:#0a1a2e;
+}
+.hidden{display:none!important}
+
+/* ===== RECORDS ===== */
+.records-empty{text-align:center;padding:60px 20px;color:var(--text2)}
+.records-empty-icon{font-size:48px;margin-bottom:12px;opacity:.5}
+.records-empty p{font-size:14px;line-height:1.6}
+
+.record-card{
+  background:var(--card);border:1px solid rgba(255,255,255,.06);
+  border-radius:16px;padding:16px;margin-bottom:10px;transition:transform .15s;
+}
+.record-card:active{transform:scale(.99)}
+.record-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.record-dates{display:flex;gap:6px;flex-wrap:wrap}
+.date-badge{background:var(--bg3);border-radius:20px;padding:4px 10px;font-size:12px;font-weight:600}
+.date-badge.min{color:var(--green);border:1px solid rgba(110,231,160,.2)}
+.date-badge.avg{color:var(--accent);border:1px solid rgba(110,231,255,.2)}
+.date-badge.max{color:var(--orange);border:1px solid rgba(231,176,110,.2)}
+.record-meta{font-size:11px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.record-note{font-size:13px;color:var(--text2);margin-top:8px;padding:8px 10px;background:var(--bg3);border-radius:8px;line-height:1.5;word-break:break-all}
+.record-actions{display:flex;gap:8px;margin-top:10px}
+.action-btn{
+  flex:1;padding:8px;border:1px solid rgba(255,255,255,.1);border-radius:8px;
+  background:var(--bg3);color:var(--text2);font-size:12px;cursor:pointer;
+  transition:all .15s;display:flex;align-items:center;justify-content:center;gap:4px;
+}
+.action-btn:active{transform:scale(.96)}
+.action-btn.delete{border-color:rgba(231,126,126,.2);color:var(--red)}
+
+/* ===== BOTTOM SHEET ===== */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;
+  display:none;align-items:flex-end;justify-content:center;
+}
+.overlay.active{display:flex}
+.sheet{
+  background:var(--bg2);border-radius:24px 24px 0 0;
+  width:100%;max-width:500px;padding:24px 20px 40px;animation:slideUp .25s ease;
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet h3{font-size:16px;text-align:center;margin-bottom:20px}
+.notes-input{
+  width:100%;background:var(--card);border:1.5px solid rgba(255,255,255,.1);
+  border-radius:12px;color:var(--text);font-size:14px;padding:12px 14px;
+  resize:none;height:80px;font-family:inherit;margin-bottom:16px;outline:none;
+  transition:border-color .2s;
+}
+.notes-input:focus{border-color:var(--accent)}
+.notes-input::placeholder{color:var(--text2)}
+.sheet-btns{display:flex;gap:10px}
+
+/* ===== INFO MODAL ===== */
+.info-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;
+  display:none;align-items:center;justify-content:center;
+}
+.info-overlay.active{display:flex}
+.info-sheet{
+  background:var(--card);border:1px solid rgba(110,231,255,.1);
+  border-radius:20px;width:92%;max-width:440px;max-height:85vh;overflow-y:auto;
+  padding:24px 20px;animation:slideUp .25s ease;
+}
+.info-sheet h2{font-size:16px;color:var(--accent);margin-bottom:8px}
+.info-sheet h3{font-size:14px;color:var(--text);margin:16px 0 6px}
+.info-sheet p{font-size:13px;color:var(--text2);line-height:1.8;margin-bottom:8px}
+.info-sheet ul{padding-left:20px}
+.info-sheet li{font-size:13px;color:var(--text2);line-height:2}
+.db-scale{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+.db-item{background:var(--bg3);border-radius:10px;padding:10px 12px}
+.db-item .db{font-size:16px;font-weight:700;color:var(--accent)}
+.db-item .desc{font-size:11px;color:var(--text2);margin-top:2px}
+.info-close{
+  position:sticky;top:0;float:right;width:32px;height:32px;border-radius:50%;
+  background:var(--bg3);border:1px solid rgba(110,231,255,.2);
+  color:var(--accent);font-size:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+}
+
+/* ===== Pipeline diagram in info ===== */
+.pipeline{
+  background:var(--bg3);border-radius:12px;padding:16px;margin:12px 0;
+  font-family:'SF Mono',Menlo,monospace;font-size:11px;color:var(--text2);
+  line-height:2;overflow-x:auto;white-space:pre;
+}
+.pipeline .arrow{color:var(--accent)}
+.pipeline .formula{color:var(--accent2)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <h1>Decibel Records</h1>
+  <button class="info-btn" onclick="showInfo()">!</button>
+</header>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+  <button class="tab-btn active" id="tab-meter" onclick="switchTab('meter')">🎙️ 检测</button>
+  <button class="tab-btn" id="tab-records" onclick="switchTab('records')">📋 记录</button>
+</div>
+
+<!-- PAGE: METER -->
+<div class="page active" id="page-meter">
+  <div id="permPrompt" class="perm-card">
+    <div class="perm-icon">🎤</div>
+    <h3>需要麦克风权限</h3>
+    <p>Decibel Records 使用麦克风检测环境噪音。<br>数据仅在本地处理，不上传服务器。</p>
+    <button class="btn btn-primary" onclick="requestMic()">允许麦克风权限</button>
+    <small>权限仅在检测时使用</small>
+  </div>
+
+  <div id="meterContent" class="hidden">
+    <div class="gauge-card">
+      <div class="gauge-ring">
+        <svg viewBox="0 0 200 200">
+          <circle class="gauge-bg" cx="100" cy="100" r="80"/>
+          <circle class="gauge-glow" id="gaugeArc" cx="100" cy="100" r="80"
+            stroke-dasharray="502" stroke-dashoffset="502"/>
+        </svg>
+        <div class="gauge-center">
+          <div class="gauge-db" id="gaugeDb">--</div>
+          <div class="gauge-unit">dB</div>
+        </div>
+      </div>
+      <div class="gauge-window">过去 30 秒</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-tile">
+        <div class="stat-label">最低</div>
+        <div class="stat-value" id="statMin" style="color:var(--green)">--</div>
+        <div class="stat-unit">dB</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-label">平均</div>
+        <div class="stat-value" id="statAvg" style="color:var(--accent)">--</div>
+        <div class="stat-unit">dB</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-label">最高</div>
+        <div class="stat-value" id="statMax" style="color:var(--orange)">--</div>
+        <div class="stat-unit">dB</div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="btnAdd" onclick="addToRecords()" disabled>+ 添加到记录</button>
+  </div>
+</div>
+
+<!-- PAGE: RECORDS -->
+<div class="page" id="page-records">
+  <div id="recordsList"></div>
+</div>
+
+<!-- ===== SAVE SHEET ===== -->
+<div class="overlay" id="saveOverlay" onclick="if(event.target===this)closeSaveSheet()">
+  <div class="sheet">
+    <h3>💾 添加到记录</h3>
+    <div class="stats-row" style="margin-bottom:16px">
+      <div class="stat-tile"><div class="stat-label">最低</div><div class="stat-value" id="saveMin" style="color:var(--green);font-size:20px">--</div></div>
+      <div class="stat-tile"><div class="stat-label">平均</div><div class="stat-value" id="saveAvg" style="color:var(--accent);font-size:20px">--</div></div>
+      <div class="stat-tile"><div class="stat-label">最高</div><div class="stat-value" id="saveMax" style="color:var(--orange);font-size:20px">--</div></div>
+    </div>
+    <textarea class="notes-input" id="saveNote" placeholder="添加备注，例如：卧室、办公室、咖啡馆…"></textarea>
+    <div class="sheet-btns">
+      <button class="btn btn-ghost" onclick="closeSaveSheet()">取消</button>
+      <button class="btn btn-primary" onclick="confirmSave()" style="flex:1">确认添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EDIT SHEET ===== -->
+<div class="overlay" id="editOverlay" onclick="if(event.target===this)closeEditSheet()">
+  <div class="sheet">
+    <h3>✏️ 修改备注</h3>
+    <textarea class="notes-input" id="editNote" placeholder="输入备注……"></textarea>
+    <input type="hidden" id="editRecordId">
+    <div class="sheet-btns">
+      <button class="btn btn-ghost" onclick="closeEditSheet()">取消</button>
+      <button class="btn btn-primary" onclick="confirmEdit()" style="flex:1">确认修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DELETE CONFIRM ===== -->
+<div class="overlay" id="deleteOverlay" onclick="if(event.target===this)closeDeleteSheet()">
+  <div class="sheet">
+    <h3>🗑️ 删除记录</h3>
+    <p style="text-align:center;color:var(--text2);font-size:14px;margin-bottom:20px">确定要删除这条记录吗？此操作无法撤销。</p>
+    <input type="hidden" id="deleteRecordId">
+    <div class="sheet-btns">
+      <button class="btn btn-ghost" onclick="closeDeleteSheet()">取消</button>
+      <button class="btn btn-danger" onclick="confirmDelete()" style="flex:1">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== INFO MODAL ===== -->
+<div class="info-overlay" id="infoOverlay" onclick="if(event.target===this)closeInfo()">
+  <div class="info-sheet">
+    <button class="info-close" onclick="closeInfo()">✕</button>
+
+    <h2>🔊 什么是噪声？</h2>
+    <p>噪声是指不需要的声音，即人们不希望听到的声音。长期暴露在高噪声环境中，可能影响听力和睡眠质量。</p>
+
+    <h3>📊 什么是分贝（dB）？</h3>
+    <p>分贝（dB）是衡量声音强度的单位，是对数尺度。每增加 10 dB，人耳感知的音量约翻一倍。</p>
+
+    <div class="db-scale">
+      <div class="db-item"><div class="db">0–30 dB</div><div class="desc">安静（图书馆、睡眠）</div></div>
+      <div class="db-item"><div class="db">30–50 dB</div><div class="desc">较安静（办公室、家庭）</div></div>
+      <div class="db-item"><div class="db">50–70 dB</div><div class="desc">中等（街道、商场）</div></div>
+      <div class="db-item"><div class="db">70–90 dB</div><div class="desc">吵闹（工地、地铁）</div></div>
+      <div class="db-item"><div class="db">90–110 dB</div><div class="desc">很吵（音乐会、工厂）</div></div>
+      <div class="db-item"><div class="db">110+ dB</div><div class="desc">极度吵闹（飞机起飞）</div></div>
+    </div>
+
+    <h3>📱 检测原理</h3>
+    <div class="pipeline">
+<span class="arrow">麦克风</span> → AudioContext → AnalyserNode
+                           ↓
+              <span class="arrow">getByteTimeDomainData()</span>
+              (2048 采样点 / 帧，0–255 字节)
+                           ↓
+              归一化：v = (byte − 128) / 128
+              平方求和：Σ v²
+              <span class="arrow">RMS</span> = √(Σ v² / 2048)
+                           ↓
+              <span class="formula">dB = 20 × log₁₀(RMS) + 85</span>
+              (限制在 20 – 120 dB)
+                           ↓
+              <span class="arrow">EMA 平滑</span>
+              新值 × 0.25 + 旧值 × 0.75
+              (避免数字跳太快)
+                           ↓
+              <span class="arrow">30s 滑动窗口</span>
+              实时 min / avg / max
+    </div>
+
+    <h3>⏱️ 为什么是 30 秒窗口？</h3>
+    <p>30 秒足够覆盖几次声音波动，avg 有统计意义；又足够短，不会把几分钟前开门声也算进去。你随时点「添加到记录」，拿到的就是过去半分钟这个环境的数据。</p>
+
+    <h3>⚠️ 健康提示</h3>
+    <ul>
+      <li>长期处于 85 dB 以上环境可能损伤听力</li>
+      <li>建议每使用耳机 60 分钟休息 5–10 分钟</li>
+      <li>睡眠环境建议保持在 35 dB 以下</li>
+      <li>手机麦克风未经专业校准，读数仅供参考</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+// ===== CONSTANTS =====
+const CIRCUMFERENCE = 2*Math.PI*80; // ~502
+const WINDOW_SEC = 30; // sliding window size
+const DB_MAX = 120, DB_MIN = 20;
+
+// ===== STATE =====
+let audioCtx, analyser, micStream, animFrame;
+let listening = false;
+let records = [];
+let editTargetId = null, deleteTargetId = null;
+let warmupFrames = 0;
+let smoothDb = 0;
+
+// Sliding window: array of {db, ts}
+let windowData = [];
+
+// ===== LOAD/SAVE =====
+function loadRecords(){
+  try{return JSON.parse(localStorage.getItem('decibel_records')||'[]');}
+  catch{return[];}
+}
+function saveRecords(){localStorage.setItem('decibel_records',JSON.stringify(records));}
+
+// ===== DB CALCULATION =====
+function calcDb(data){
+  let sum=0;
+  for(let i=0;i<data.length;i++){const v=(data[i]-128)/128;sum+=v*v;}
+  const rms=Math.sqrt(sum/data.length);
+  return rms>0?Math.max(DB_MIN,Math.min(20*Math.log10(rms)+85,DB_MAX)):DB_MIN;
+}
+
+// ===== COLOR =====
+function dbColor(db){
+  if(db<40)return'var(--green)';
+  if(db<60)return'var(--accent)';
+  if(db<80)return'var(--orange)';
+  return'var(--red)';
+}
+
+// ===== GAUGE UPDATE =====
+function updateGauge(db){
+  const pct=Math.min((db-DB_MIN)/(DB_MAX-DB_MIN),1);
+  const arc=document.getElementById('gaugeArc');
+  const dbEl=document.getElementById('gaugeDb');
+  const color=dbColor(db);
+  arc.style.strokeDashoffset=CIRCUMFERENCE*(1-pct);
+  arc.style.stroke=color;
+  arc.style.filter=`drop-shadow(0 0 8px ${color})`;
+  dbEl.textContent=Math.round(db);
+  dbEl.style.color=color;
+}
+
+// ===== WINDOW STATS =====
+function updateWindowStats(){
+  const now=Date.now();
+  // Purge readings older than WINDOW_SEC
+  windowData=windowData.filter(d=>now-d.ts<WINDOW_SEC*1000);
+  if(windowData.length===0){
+    document.getElementById('statMin').textContent='--';
+    document.getElementById('statAvg').textContent='--';
+    document.getElementById('statMax').textContent='--';
+    document.getElementById('btnAdd').disabled=true;
+    return;
+  }
+  document.getElementById('btnAdd').disabled=false;
+  const dbs=windowData.map(d=>d.db);
+  const min=Math.min(...dbs),max=Math.max(...dbs);
+  const avg=dbs.reduce((a,b)=>a+b,0)/dbs.length;
+  document.getElementById('statMin').textContent=Math.round(min);
+  document.getElementById('statAvg').textContent=Math.round(avg);
+  document.getElementById('statMax').textContent=Math.round(max);
+}
+
+// ===== PERMISSION (grants mic → auto listening) =====
+async function requestMic(){
+  try{micStream=await navigator.mediaDevices.getUserMedia({audio:true});}
+  catch{alert('需要麦克风权限。请在浏览器设置中允许访问，然后刷新页面。');return;}
+  audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  analyser=audioCtx.createAnalyser();
+  analyser.fftSize=2048;
+  analyser.smoothingTimeConstant=0.2;
+  audioCtx.createMediaStreamSource(micStream).connect(analyser);
+
+  warmupFrames=40; listening=true;
+  document.getElementById('permPrompt').classList.add('hidden');
+  document.getElementById('meterContent').classList.remove('hidden');
+  tick();
+}
+
+// ===== TICK =====
+function tick(){
+  if(!listening)return;
+  const data=new Uint8Array(analyser.fftSize);
+  analyser.getByteTimeDomainData(data);
+  const db=calcDb(data);
+
+  // Warmup
+  if(warmupFrames>0){warmupFrames--;smoothDb=smoothDb*0.6+db*0.4;updateGauge(smoothDb);animFrame=requestAnimationFrame(tick);return}
+
+  smoothDb=smoothDb*0.75+db*0.25;
+  updateGauge(smoothDb);
+
+  // Push to sliding window
+  windowData.push({db:smoothDb,ts:Date.now()});
+  updateWindowStats();
+
+  animFrame=requestAnimationFrame(tick);
+}
+
+// ===== ADD TO RECORDS =====
+function addToRecords(){
+  if(windowData.length===0)return;
+  const dbs=windowData.map(d=>d.db);
+  const min=Math.round(Math.min(...dbs));
+  const max=Math.round(Math.max(...dbs));
+  const avg=Math.round(dbs.reduce((a,b)=>a+b,0)/dbs.length);
+
+  document.getElementById('saveMin').textContent=min;
+  document.getElementById('saveAvg').textContent=avg;
+  document.getElementById('saveMax').textContent=max;
+  document.getElementById('saveNote').value='';
+  document.getElementById('saveOverlay').classList.add('active');
+}
+
+function closeSaveSheet(){document.getElementById('saveOverlay').classList.remove('active');}
+
+function confirmSave(){
+  const dbs=windowData.map(d=>d.db);
+  if(dbs.length===0)return;
+  records.unshift({
+    id:Date.now(),
+    min:Math.round(Math.min(...dbs)),
+    max:Math.round(Math.max(...dbs)),
+    avg:Math.round(dbs.reduce((a,b)=>a+b,0)/dbs.length),
+    count:dbs.length,
+    note:document.getElementById('saveNote').value.trim(),
+    date:new Date().toLocaleString('zh-CN')
+  });
+  saveRecords();closeSaveSheet();renderRecords();
+}
+
+// ===== RECORDS =====
+function renderRecords(){
+  const el=document.getElementById('recordsList');
+  if(records.length===0){
+    el.innerHTML=`<div class="records-empty"><div class="records-empty-icon">📋</div><p>还没有检测记录<br>去「检测」页面添加第一条吧</p></div>`;
+    return;
+  }
+  el.innerHTML=records.map(r=>`
+    <div class="record-card">
+      <div class="record-header">
+        <div class="record-dates">
+          <span class="date-badge min">${r.min} dB</span>
+          <span class="date-badge avg">${r.avg} dB</span>
+          <span class="date-badge max">${r.max} dB</span>
+        </div>
+      </div>
+      <div class="record-meta"><span>📅 ${r.date}</span><span>·</span><span>${r.count} 次采样</span></div>
+      ${r.note?`<div class="record-note">📝 ${r.note}</div>`:''}
+      <div class="record-actions">
+        <button class="action-btn" onclick="showEditSheet(${r.id})">✏️ 修改备注</button>
+        <button class="action-btn delete" onclick="showDeleteSheet(${r.id})">🗑️ 删除</button>
+      </div>
+    </div>`).join('');
+}
+
+// ===== EDIT =====
+function showEditSheet(id){
+  const r=records.find(x=>x.id===id);if(!r)return;
+  editTargetId=id;document.getElementById('editNote').value=r.note||'';
+  document.getElementById('editOverlay').classList.add('active');
+}
+function closeEditSheet(){document.getElementById('editOverlay').classList.remove('active');editTargetId=null;}
+function confirmEdit(){
+  if(!editTargetId)return;
+  const r=records.find(x=>x.id===editTargetId);
+  if(r){r.note=document.getElementById('editNote').value.trim();saveRecords();renderRecords();}
+  closeEditSheet();
+}
+
+// ===== DELETE =====
+function showDeleteSheet(id){deleteTargetId=id;document.getElementById('deleteOverlay').classList.add('active');}
+function closeDeleteSheet(){document.getElementById('deleteOverlay').classList.remove('active');deleteTargetId=null;}
+function confirmDelete(){
+  if(!deleteTargetId)return;
+  records=records.filter(x=>x.id!==deleteTargetId);
+  saveRecords();closeDeleteSheet();renderRecords();
+}
+
+// ===== TABS =====
+function switchTab(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='records')renderRecords();
+}
+
+// ===== INFO =====
+function showInfo(){document.getElementById('infoOverlay').classList.add('active');}
+function closeInfo(){document.getElementById('infoOverlay').classList.remove('active');}
+
+// ===== INIT =====
+records=loadRecords();renderRecords();
+</script>
+</body>
+</html>
