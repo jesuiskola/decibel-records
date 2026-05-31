@@ -433,7 +433,15 @@ function updateWindowStats(){
 
 // ===== PERMISSION (grants mic → auto listening) =====
 async function requestMic(){
-  try{micStream=await navigator.mediaDevices.getUserMedia({audio:true});}
+  try{
+    micStream=await navigator.mediaDevices.getUserMedia({
+      audio:{
+        echoCancellation:false,
+        noiseSuppression:false,
+        autoGainControl:false
+      }
+    });
+  }
   catch{alert('需要麦克风权限。请在浏览器设置中允许访问，然后刷新页面。');return;}
   audioCtx=new(window.AudioContext||window.webkitAudioContext)();
   analyser=audioCtx.createAnalyser();
