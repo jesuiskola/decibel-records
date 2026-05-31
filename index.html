@@ -547,13 +547,28 @@ function confirmDelete(){
   saveRecords();closeDeleteSheet();renderRecords();
 }
 
+// ===== PAUSE / RESUME =====
+function pauseLoop(){
+  listening=false;
+  if(animFrame){cancelAnimationFrame(animFrame);animFrame=null;}
+}
+function resumeLoop(){
+  if(!audioCtx)return; // mic never granted
+  listening=true; warmupFrames=15; tick();
+}
+
 // ===== TABS =====
 function switchTab(name){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('page-'+name).classList.add('active');
   document.getElementById('tab-'+name).classList.add('active');
-  if(name==='records')renderRecords();
+
+  // Pause mic when leaving meter, resume when coming back
+  if(name==='meter') resumeLoop();
+  else pauseLoop();
+
+  if(name==='records') renderRecords();
 }
 
 // ===== INFO =====
@@ -562,6 +577,13 @@ function closeInfo(){document.getElementById('infoOverlay').classList.remove('ac
 
 // ===== INIT =====
 records=loadRecords();renderRecords();
+
+// Auto-pause when browser tab goes to background
+document.addEventListener('visibilitychange',()=>{
+  if(!audioCtx)return;
+  if(document.hidden) pauseLoop();
+  else if(document.getElementById('page-meter').classList.contains('active')) resumeLoop();
+});
 </script>
 </body>
 </html>
