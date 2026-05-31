@@ -559,10 +559,12 @@ function confirmDelete(){
 function pauseLoop(){
   listening=false;
   if(animFrame){cancelAnimationFrame(animFrame);animFrame=null;}
+  if(audioCtx&&audioCtx.state==='running') audioCtx.suspend();
 }
-function resumeLoop(){
-  if(!audioCtx)return; // mic never granted
-  listening=true; warmupFrames=15; tick();
+async function resumeLoop(){
+  if(!audioCtx)return;
+  if(audioCtx.state==='suspended') await audioCtx.resume();
+  listening=true; warmupFrames=10; tick();
 }
 
 // ===== TABS =====
