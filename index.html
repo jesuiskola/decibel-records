@@ -438,7 +438,7 @@ async function requestMic(){
   audioCtx=new(window.AudioContext||window.webkitAudioContext)();
   analyser=audioCtx.createAnalyser();
   analyser.fftSize=2048;
-  analyser.smoothingTimeConstant=0.2;
+  analyser.smoothingTimeConstant=0.15;
   audioCtx.createMediaStreamSource(micStream).connect(analyser);
 
   warmupFrames=40; listening=true;
@@ -455,9 +455,9 @@ function tick(){
   const db=calcDb(data);
 
   // Warmup
-  if(warmupFrames>0){warmupFrames--;smoothDb=smoothDb*0.6+db*0.4;updateGauge(smoothDb);animFrame=requestAnimationFrame(tick);return}
+  if(warmupFrames>0){warmupFrames--;smoothDb=smoothDb*0.5+db*0.5;updateGauge(smoothDb);animFrame=requestAnimationFrame(tick);return}
 
-  smoothDb=smoothDb*0.75+db*0.25;
+  smoothDb=smoothDb*0.55+db*0.45;
   updateGauge(smoothDb);
 
   // Push to sliding window
